@@ -1,0 +1,20 @@
+# Ignore environment variables
+.env
+.RData
+.Rhistory
+
+# Ignore data files
+adapt_cloned_voice_feb2026.Rproj
+dat_se_notrial.csv
+fig2_speech_accuracy.svg
+glmer_best.png
+glmer_full.png
+
+# Ignore OS-generated files
+.DS_Store
+
+# Ignore large dependency folders
+node_modules/
+bin/
+.Rproj.user/
+
