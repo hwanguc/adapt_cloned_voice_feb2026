@@ -195,7 +195,8 @@ plot_m_exp3_4+
         axis.text.x = element_text(size=11.5,angle = 0, hjust = 0.5),
         axis.title.x = element_text(size=12),
         axis.title.y = element_text(size=12),
-        strip.text.x = element_text(size = 11),
+        strip.text.x = element_text(size = 11,face="bold"),
+        strip.text.y = element_text(size = 11,face="bold"),
         legend.title = element_text(size=12),
         legend.text = element_text(size=11)) # update the formatting for the plot
 
