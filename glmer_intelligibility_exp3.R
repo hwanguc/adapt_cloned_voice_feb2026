@@ -46,6 +46,15 @@ dat_raw$Total<-5
 
 library(Rmisc)
 dat_se <- summarySE(dat_raw, measurevar="Accuracy", groupvars=c("Trial","Type","Order")) # aggregate the raw data for plotting
+dat_se <- dat_se %>%
+  mutate(Block = case_when(
+    Type == "human" & Order == 1 ~ "1",
+    Type == "clone" & Order == 2 ~ "1",
+    Type == "human" & Order == 2 ~ "2",
+    Type == "clone" & Order == 1 ~ "2"
+  ))
+
+
 dat_se_notrial <-summarySE(dat_raw, measurevar="Accuracy", groupvars=c("Type","Order"))
 detach("package:Rmisc", unload=TRUE)
 
@@ -76,53 +85,6 @@ m_exp3_full <- glmer(cbind(IndividualWordsCorrect,Total-IndividualWordsCorrect)~
 summary(m_exp3_full)
 
 
-### plot:
-
-#### extract predictions:
-
-gg_m_exp3_full<-ggpredict(m_exp3_full, term = c("Trial[all]","Type","Order"))
-plot(gg_m_exp3_full)
-
-gg_m_exp3_full<-data.frame(gg_m_exp3_full)
-gg_m_exp3_full$Trial<-gg_m_exp3_full$x
-gg_m_exp3_full$Type<-gg_m_exp3_full$group
-gg_m_exp3_full$Order<-gg_m_exp3_full$facet
-
-
-#### gg plot
-
-m_exp3_full_reorder<-c('1','2') # reorder the levels for plotting
-
-facet_labels<-c("1" = "Order 1: Human -> Clone", "2" = "Order 2: Clone -> Human") # Set the label for panels in the plot
-
-dat_se_reorder <- dat_se %>% 
-  mutate(Order = fct_relevel(Order, m_exp3_full_reorder)) # reorder the raw data per level of task
-
-m_exp3_full_prediction_reorder<-gg_m_exp3_full %>% 
-  mutate(Order = fct_relevel(Order, m_exp3_full_reorder)) # reorder the prediction per level of task
-
-plot_m_exp3_full<-ggplot(dat_se_reorder,aes(x=Trial, y=Accuracy,color=Type, shape=Type)) + 
-  geom_errorbar(aes(ymin=Accuracy-se, ymax=Accuracy+se), width=.1) +
-  geom_point() +
-  geom_line(data=m_exp3_full_prediction_reorder, aes(x=x, y=predicted*100,color=Type), size=.6) +
-  geom_ribbon(data=m_exp3_full_prediction_reorder, aes(ymin=conf.low*100, ymax=conf.high*100, x=Trial, y=predicted*100,fill=Type,color=Type), alpha = 0.2) +# error band
-  scale_y_continuous(breaks = seq(30, 100, by = 10),limits=c(30, 100))+
-  scale_fill_manual(name = "Type", values = c("#E69F00", "#56B4E9")) +
-  labs(x="Trial number", y = "%Correct")+
-  theme_minimal()+
-  facet_wrap(~Order,
-             labeller = labeller(Order = facet_labels)) # main figure
-
-
-plot_m_exp3_full+
-  theme(plot.title = element_text(size = 13,hjust=0.5), 
-        axis.text.x = element_text(size=11.5,angle = 0, hjust = 0.5),
-        axis.title.x = element_text(size=12),
-        axis.title.y = element_text(size=12),
-        strip.text.x = element_text(size = 11),
-        legend.title = element_text(size=12),
-        legend.text = element_text(size=11)) # update the formatting for the plot
-
 
 ## model 1:
 
@@ -131,52 +93,6 @@ m_exp3_1 <- glmer(cbind(IndividualWordsCorrect,Total-IndividualWordsCorrect)~1+l
                      control=glmerControl(optimizer="bobyqa",optCtrl=list(maxfun=60e5)))
 summary(m_exp3_1)
 
-### plot:
-
-#### extract predictions:
-
-gg_m_exp3_1<-ggpredict(m_exp3_1, term = c("Trial[all]","Type","Order"))
-plot(gg_m_exp3_1)
-
-gg_m_exp3_1<-data.frame(gg_m_exp3_1)
-gg_m_exp3_1$Trial<-gg_m_exp3_1$x
-gg_m_exp3_1$Type<-gg_m_exp3_1$group
-gg_m_exp3_1$Order<-gg_m_exp3_1$facet
-
-
-#### gg plot
-
-m_exp3_1_reorder<-c('1','2') # reorder the levels for plotting
-
-facet_labels<-c("1" = "Order 1: Human -> Clone", "2" = "Order 2: Clone -> Human") # Set the label for panels in the plot
-
-dat_se_reorder <- dat_se %>% 
-  mutate(Order = fct_relevel(Order, m_exp3_1_reorder)) # reorder the raw data per level of task
-
-m_exp3_1_prediction_reorder<-gg_m_exp3_1 %>% 
-  mutate(Order = fct_relevel(Order, m_exp3_1_reorder)) # reorder the prediction per level of task
-
-plot_m_exp3_1<-ggplot(dat_se_reorder,aes(x=Trial, y=Accuracy,color=Type, shape=Type)) + 
-  geom_errorbar(aes(ymin=Accuracy-se, ymax=Accuracy+se), width=.1) +
-  geom_point() +
-  geom_line(data=m_exp3_1_prediction_reorder, aes(x=x, y=predicted*100,color=Type), size=.6) +
-  geom_ribbon(data=m_exp3_1_prediction_reorder, aes(ymin=conf.low*100, ymax=conf.high*100, x=Trial, y=predicted*100,fill=Type,color=Type), alpha = 0.2) +# error band
-  scale_y_continuous(breaks = seq(30, 100, by = 10),limits=c(30, 100))+
-  scale_fill_manual(name = "Type", values = c("#E69F00", "#56B4E9")) +
-  labs(x="Trial number", y = "%Correct")+
-  theme_minimal()+
-  facet_wrap(~Order,
-             labeller = labeller(Order = facet_labels)) # main figure
-
-
-plot_m_exp3_1+
-  theme(plot.title = element_text(size = 13,hjust=0.5), 
-        axis.text.x = element_text(size=11.5,angle = 0, hjust = 0.5),
-        axis.title.x = element_text(size=12),
-        axis.title.y = element_text(size=12),
-        strip.text.x = element_text(size = 11),
-        legend.title = element_text(size=12),
-        legend.text = element_text(size=11)) # update the formatting for the plot
 
 
 ## model 2:
@@ -186,52 +102,6 @@ m_exp3_2 <- glmer(cbind(IndividualWordsCorrect,Total-IndividualWordsCorrect)~1+l
                   control=glmerControl(optimizer="bobyqa",optCtrl=list(maxfun=60e5)))
 summary(m_exp3_2)
 
-### plot:
-
-#### extract predictions:
-
-gg_m_exp3_2<-ggpredict(m_exp3_2, term = c("Trial[all]","Type","Order"))
-plot(gg_m_exp3_2)
-
-gg_m_exp3_2<-data.frame(gg_m_exp3_2)
-gg_m_exp3_2$Trial<-gg_m_exp3_2$x
-gg_m_exp3_2$Type<-gg_m_exp3_2$group
-gg_m_exp3_2$Order<-gg_m_exp3_2$facet
-
-
-#### gg plot
-
-m_exp3_2_reorder<-c('1','2') # reorder the levels for plotting
-
-facet_labels<-c("1" = "Order 1: Human -> Clone", "2" = "Order 2: Clone -> Human") # Set the label for panels in the plot
-
-dat_se_reorder <- dat_se %>% 
-  mutate(Order = fct_relevel(Order, m_exp3_2_reorder)) # reorder the raw data per level of task
-
-m_exp3_2_prediction_reorder<-gg_m_exp3_2 %>% 
-  mutate(Order = fct_relevel(Order, m_exp3_2_reorder)) # reorder the prediction per level of task
-
-plot_m_exp3_2<-ggplot(dat_se_reorder,aes(x=Trial, y=Accuracy,color=Type, shape=Type)) + 
-  geom_errorbar(aes(ymin=Accuracy-se, ymax=Accuracy+se), width=.1) +
-  geom_point() +
-  geom_line(data=m_exp3_2_prediction_reorder, aes(x=x, y=predicted*100,color=Type), size=.6) +
-  geom_ribbon(data=m_exp3_2_prediction_reorder, aes(ymin=conf.low*100, ymax=conf.high*100, x=Trial, y=predicted*100,fill=Type,color=Type), alpha = 0.2) +# error band
-  scale_y_continuous(breaks = seq(30, 100, by = 10),limits=c(30, 100))+
-  scale_fill_manual(name = "Type", values = c("#E69F00", "#56B4E9")) +
-  labs(x="Trial number", y = "%Correct")+
-  theme_minimal()+
-  facet_wrap(~Order,
-             labeller = labeller(Order = facet_labels)) # main figure
-
-
-plot_m_exp3_2+
-  theme(plot.title = element_text(size = 13,hjust=0.5), 
-        axis.text.x = element_text(size=11.5,angle = 0, hjust = 0.5),
-        axis.title.x = element_text(size=12),
-        axis.title.y = element_text(size=12),
-        strip.text.x = element_text(size = 11),
-        legend.title = element_text(size=12),
-        legend.text = element_text(size=11)) # update the formatting for the plot
 
 
 ## model 3:
@@ -242,53 +112,6 @@ m_exp3_3 <- glmer(cbind(IndividualWordsCorrect,Total-IndividualWordsCorrect)~1+l
 summary(m_exp3_3)
 
 anova(m_exp3_1,m_exp3_3)
-
-### plot:
-
-#### extract predictions:
-
-gg_m_exp3_3<-ggpredict(m_exp3_3, term = c("Trial[all]","Type","Order"))
-plot(gg_m_exp3_3)
-
-gg_m_exp3_3<-data.frame(gg_m_exp3_3)
-gg_m_exp3_3$Trial<-gg_m_exp3_3$x
-gg_m_exp3_3$Type<-gg_m_exp3_3$group
-gg_m_exp3_3$Order<-gg_m_exp3_3$facet
-
-
-#### gg plot
-
-m_exp3_3_reorder<-c('1','2') # reorder the levels for plotting
-
-facet_labels<-c("1" = "Order 1: Human -> Clone", "2" = "Order 2: Clone -> Human") # Set the label for panels in the plot
-
-dat_se_reorder <- dat_se %>% 
-  mutate(Order = fct_relevel(Order, m_exp3_3_reorder)) # reorder the raw data per level of task
-
-m_exp3_3_prediction_reorder<-gg_m_exp3_3 %>% 
-  mutate(Order = fct_relevel(Order, m_exp3_3_reorder)) # reorder the prediction per level of task
-
-plot_m_exp3_3<-ggplot(dat_se_reorder,aes(x=Trial, y=Accuracy,color=Type, shape=Type)) + 
-  geom_errorbar(aes(ymin=Accuracy-se, ymax=Accuracy+se), width=.1) +
-  geom_point() +
-  geom_line(data=m_exp3_3_prediction_reorder, aes(x=x, y=predicted*100,color=Type), size=.6) +
-  geom_ribbon(data=m_exp3_3_prediction_reorder, aes(ymin=conf.low*100, ymax=conf.high*100, x=Trial, y=predicted*100,fill=Type,color=Type), alpha = 0.2) +# error band
-  scale_y_continuous(breaks = seq(30, 100, by = 10),limits=c(30, 100))+
-  scale_fill_manual(name = "Type", values = c("#E69F00", "#56B4E9")) +
-  labs(x="Trial number", y = "%Correct")+
-  theme_minimal()+
-  facet_wrap(~Order,
-             labeller = labeller(Order = facet_labels)) # main figure
-
-
-plot_m_exp3_3+
-  theme(plot.title = element_text(size = 13,hjust=0.5), 
-        axis.text.x = element_text(size=11.5,angle = 0, hjust = 0.5),
-        axis.title.x = element_text(size=12),
-        axis.title.y = element_text(size=12),
-        strip.text.x = element_text(size = 11),
-        legend.title = element_text(size=12),
-        legend.text = element_text(size=11)) # update the formatting for the plot
 
 
 ## model 4: best model
@@ -325,30 +148,46 @@ gg_m_exp3_4$Trial<-gg_m_exp3_4$x
 gg_m_exp3_4$Type<-gg_m_exp3_4$group
 gg_m_exp3_4$Order<-gg_m_exp3_4$facet
 
+gg_m_exp3_4<-gg_m_exp3_4 %>%
+  mutate(Block = case_when(
+    Type == "human" & Order == 1 ~ "1",
+    Type == "clone" & Order == 2 ~ "1",
+    Type == "human" & Order == 2 ~ "2",
+    Type == "clone" & Order == 1 ~ "2"
+  ))
+
 
 #### gg plot
 
 m_exp3_4_reorder<-c('1','2') # reorder the levels for plotting
 
-facet_labels<-c("1" = "Order 1: Human -> Clone", "2" = "Order 2: Clone -> Human") # Set the label for panels in the plot
+order_labels<-c("1" = "Order 1: Human->Cloned", "2" = "Order 2: Cloned->Human") # Set the label for panels in the plot
+block_labels<-c("1" = "Block 1", "2" = "Block 2") # Set the label for panels in the plot
+
 
 dat_se_reorder <- dat_se %>% 
-  mutate(Order = fct_relevel(Order, m_exp3_4_reorder)) # reorder the raw data per level of task
+  mutate(Order = fct_relevel(Order, m_exp3_4_reorder)) %>%
+  mutate(Block = fct_relevel(Block, m_exp3_4_reorder))# reorder the raw data per level of task
 
-m_exp3_4_prediction_reorder<-gg_m_exp3_4 %>% 
-  mutate(Order = fct_relevel(Order, m_exp3_4_reorder)) # reorder the prediction per level of task
+m_exp3_4_prediction_reorder<-gg_m_exp3_4 %>%
+  mutate(Order = fct_relevel(Order, m_exp3_4_reorder)) %>%
+  mutate(Block = fct_relevel(Block, m_exp3_4_reorder))# reorder the raw data per level of task
 
 plot_m_exp3_4<-ggplot(dat_se_reorder,aes(x=Trial, y=Accuracy,color=Type, shape=Type)) + 
   geom_errorbar(aes(ymin=Accuracy-se, ymax=Accuracy+se), width=.1) +
   geom_point() +
-  geom_line(data=m_exp3_4_prediction_reorder, aes(x=x, y=predicted*100,color=Type), size=.6) +
+  geom_line(data=m_exp3_4_prediction_reorder, aes(x=Trial, y=predicted*100,color=Type), size=.6) +
   geom_ribbon(data=m_exp3_4_prediction_reorder, aes(ymin=conf.low*100, ymax=conf.high*100, x=Trial, y=predicted*100,fill=Type,color=Type), alpha = 0.2) +# error band
   scale_y_continuous(breaks = seq(30, 100, by = 10),limits=c(30, 100))+
   scale_fill_manual(name = "Type", values = c("#E69F00", "#56B4E9")) +
+  scale_color_manual(name = "Type", values = c("#E69F00", "#56B4E9")) +
   labs(x="Trial number", y = "%Correct")+
   theme_minimal()+
-  facet_wrap(~Order,
-             labeller = labeller(Order = facet_labels)) # main figure
+  facet_grid(Order~Block,
+             labeller = labeller(
+               Order = order_labels,
+               Block = block_labels
+             )) # main figure
 
 
 plot_m_exp3_4+
@@ -359,6 +198,14 @@ plot_m_exp3_4+
         strip.text.x = element_text(size = 11),
         legend.title = element_text(size=12),
         legend.text = element_text(size=11)) # update the formatting for the plot
+
+
+
+
+
+
+
+
 
 ### post-hoc analysis:
 
